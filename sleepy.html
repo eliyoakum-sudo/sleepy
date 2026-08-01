@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sleepy Interpreter</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --text: #f8fafc; --muted: #94a3b8; --border: #334155; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 2rem; }
+    .container { width: 100%; max-width: 800px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    h1 { font-size: 1.25rem; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    textarea, pre { width: 100%; font-family: monospace; font-size: 0.9rem; border-radius: 8px; border: 1px solid var(--border); background: #090d16; color: #e2e8f0; padding: 1rem; }
+    textarea { height: 180px; resize: vertical; margin-bottom: 1rem; outline: none; }
+    .output-label { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    pre { min-height: 100px; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sleepy Interpreter</h1>
+      <button onclick="runCode()">Run</button>
+    </header>
+    <textarea id="code" placeholder="Enter source code..."></textarea>
+    <div class="output-label">Output</div>
+    <pre id="output"></pre>
+  </div>
+  <script>
+    function runCode() {
+      const source = document.getElementById('code').value;
+      const outputEl = document.getElementById('output');
+      outputEl.textContent = '';
+
+      let tape = [0];
+      let ptr = 0;
+      let step = 1;
+      let out = "";
+
+      const tokens = source.match(/z+/g) || [];
+      let pc = 0;
+      let stepsCount = 0;
+
+      while (pc < tokens.length) {
+        stepsCount++;
+        if (stepsCount > 100000) {
+          out += "\n[Error: Infinite loop detected]";
+          break;
+        }
+
+        let cmd = tokens[pc];
+
+        if (cmd === "z") {
+          ptr++;
+          if (ptr >= tape.length) tape.push(0);
+        } else if (cmd === "zz") {
+          ptr = Math.max(0, ptr - 1);
+        } else if (cmd === "zzz") {
+          tape[ptr] = (tape[ptr] || 0) + step;
+        } else if (cmd === "zzzz") {
+          tape[ptr] = (tape[ptr] || 0) - 1;
+        } else if (cmd === "zzzzz") {
+          let val = prompt("Enter value for zzz add amount:");
+          step = parseInt(val, 10) || 1;
+        } else if (cmd === "zzzzzz") {
+          if ((tape[ptr] || 0) === 0) {
+            let nextIndex = tokens.indexOf("zzzzzzz", pc + 1);
+            if (nextIndex !== -1) pc = nextIndex;
+          }
+        } else if (cmd === "zzzzzzz") {
+          if ((tape[ptr] || 0) !== 0) {
+            let prevIndex = tokens.lastIndexOf("zzzzzz", pc - 1);
+            if (prevIndex !== -1) pc = prevIndex;
+          }
+        } else if (cmd === "zzzzzzzz") {
+          out += String.fromCharCode(tape[ptr] || 0);
+        }
+
+        pc++;
+      }
+
+      outputEl.textContent = out;
+    }
+  </script>
+</body>
+</html>
